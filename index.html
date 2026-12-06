@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Тест по физике: механика, термодинамика, постоянный ток</title>
+<style>
+  :root{
+    --bg:#0f1720; --card:#1b2633; --text:#e8eef5; --muted:#9fb0c3;
+    --accent:#3aa0ff; --ok:#2ecc71; --bad:#ff5c5c; --border:#2c3a4a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    line-height:1.45;font-size:16px}
+  .wrap{max-width:720px;margin:0 auto;padding:12px 12px 100px}
+  header{position:sticky;top:0;z-index:10;background:rgba(15,23,32,.95);
+    backdrop-filter:blur(6px);padding:10px 0;border-bottom:1px solid var(--border);margin-bottom:12px}
+  h1{font-size:18px;margin:0 0 6px;font-weight:700}
+  .sub{font-size:13px;color:var(--muted)}
+  .timer{display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin-top:8px;font-size:15px;font-weight:600}
+  .timer .clock{color:var(--accent);font-variant-numeric:tabular-nums}
+  .timer.warn .clock{color:var(--bad)}
+  .progress{height:6px;background:#22303f;border-radius:6px;overflow:hidden;margin-top:8px}
+  .progress > div{height:100%;width:0;background:var(--accent);transition:width .2s}
+
+  .section-title{font-size:15px;font-weight:700;color:var(--accent);
+    margin:18px 0 8px;padding:6px 10px;border-left:3px solid var(--accent);background:#16212d;border-radius:4px}
+  .q{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px}
+  .q .num{font-size:12px;color:var(--muted);margin-bottom:4px}
+  .q .text{font-size:15px;margin-bottom:10px;font-weight:500}
+  .opts{display:flex;flex-direction:column;gap:8px}
+  .opt{display:flex;align-items:flex-start;gap:8px;background:#131d27;border:1px solid var(--border);
+    border-radius:10px;padding:10px;cursor:pointer;font-size:14px;transition:background .15s,border-color .15s}
+  .opt.locked{cursor:default}
+  .opt .mark{flex:0 0 20px;height:20px;border-radius:50%;border:2px solid #4a5d72;
+    display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);margin-top:1px}
+  .opt.sel{border-color:var(--accent);background:#162a3f}
+  .opt.sel .mark{border-color:var(--accent);color:var(--accent)}
+  .opt.correct{border-color:var(--ok);background:#12301f}
+  .opt.correct .mark{border-color:var(--ok);color:var(--ok)}
+  .opt.wrong{border-color:var(--bad);background:#331414}
+  .opt.wrong .mark{border-color:var(--bad);color:var(--bad)}
+  .feedback{font-size:13px;margin-top:8px;padding:8px;border-radius:8px;background:#0b1219;border-left:3px solid var(--border)}
+  .feedback.ok{border-left-color:var(--ok);color:var(--ok)}
+  .feedback.bad{border-left-color:var(--bad);color:var(--bad)}
+  .feedback .expl{color:var(--muted);margin-top:4px}
+
+  .btn{display:block;width:100%;padding:14px;border:none;border-radius:12px;font-size:16px;
+    font-weight:700;cursor:pointer;margin-top:14px}
+  .btn-primary{background:var(--accent);color:#04121f}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+
+  .result{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:12px}
+  .result h2{margin:0 0 10px;font-size:18px}
+  .score{font-size:28px;font-weight:800;color:var(--accent);margin:6px 0}
+  .grade{font-size:20px;font-weight:700;margin:6px 0}
+  .stat{font-size:14px;color:var(--muted);margin:4px 0}
+  .review{font-size:13px;margin-top:10px;color:var(--muted)}
+  .review .item{margin:6px 0;padding:8px;background:#131d27;border-radius:8px;border-left:3px solid var(--bad)}
+  .review .item.ok{border-left-color:var(--ok)}
+
+  .hidden{display:none}
+  .sticky-bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(15,23,32,.97);
+    border-top:1px solid var(--border);padding:10px 12px;z-index:20}
+  .sticky-bottom .btn{margin:0}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px;text-align:center}
+  @media (max-width:380px){ body{font-size:15px} h1{font-size:16px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Тест по физике</h1>
+    <div class="sub">Механика · Термодинамика · Постоянный ток — 75 вопросов</div>
+    <div class="timer" id="timerBox">
+      <span>Осталось: <span class="clock" id="clock">1:20:00</span></span>
+      <span class="sub" id="answered">0 / 75</span>
+    </div>
+    <div class="progress"><div id="bar"></div></div>
+  </header>
+
+  <div id="intro">
+    <div class="q">
+      <div class="text"><b>Инструкция</b></div>
+      <div class="sub" style="color:var(--muted);font-size:14px">
+        • 75 вопросов, у каждого один правильный ответ из четырёх.<br>
+        • Время — 1 час 20 минут (80 минут).<br>
+        • После выбора ответа сразу показывается результат и объяснение.<br>
+        • <b>Изменить ответ нельзя</b> — выбирайте внимательно.<br>
+        • В конце — количество набранных баллов (1 балл за верный ответ).
+      </div>
+      <button class="btn btn-primary" onclick="startTest()">Начать тест</button>
+    </div>
+  </div>
+
+  <form id="quiz" class="hidden"></form>
+  <div id="result" class="result hidden"></div>
+</div>
+
+<div class="sticky-bottom hidden" id="bottomBar">
+  <button class="btn btn-primary" id="submitBtn" onclick="finishTest()" disabled>Завершить тест</button>
+  <div class="hint" id="hint">Ответьте на все вопросы, чтобы завершить</div>
+</div>
+
+<script>
+/* ==================== ДАННЫЕ ТЕСТА ==================== */
+/* correct — индекс правильного ответа (0..3), expl — объяснение */
+const QUESTIONS = [
+  /* ========== МЕХАНИКА (25) ========== */
+  {s:"Механика", t:"Основная единица измерения силы в СИ:", o:["Ньютон","Джоуль","Ватт","Паскаль"], c:0,
+   expl:"Сила измеряется в ньютонах (Н): 1 Н = 1 кг·м/с²."},
+  {s:"Механика", t:"Формула второго закона Ньютона:", o:["F = ma","F = mgh","F = mv²/2","F = m/a"], c:0,
+   expl:"Второй закон Ньютона: F = ma, где a — ускорение тела."},
+  {s:"Механика", t:"Тело движется равномерно со скоростью 10 м/с. Какой путь оно пройдёт за 5 с?", o:["2 м","15 м","50 м","0,5 м"], c:2,
+   expl:"s = v·t = 10 · 5 = 50 м."},
+  {s:"Механика", t:"Ускорение свободного падения у поверхности Земли примерно равно:", o:["9,8 м/с²","1 м/с²","98 м/с²","0,98 м/с²"], c:0,
+   expl:"g ≈ 9,8 м/с² (часто округляют до 10 м/с²)."},
+  {s:"Механика", t:"Импульс тела вычисляется по формуле:", o:["p = mv","p = ma","p = mgh","p = F/t"], c:0,
+   expl:"Импульс p = mv — произведение массы на скорость."},
+  {s:"Механика", t:"Тело массой 2 кг движется со скоростью 3 м/с. Чему равен его импульс?", o:["1,5 кг·м/с","5 кг·м/с","6 кг·м/с","9 кг·м/с"], c:2,
+   expl:"p = mv = 2 · 3 = 6 кг·м/с."},
+  {s:"Механика", t:"Кинетическая энергия тела:", o:["mv²/2","mgh","F·s","mgh/2"], c:0,
+   expl:"Кинетическая энергия Eк = mv²/2."},
+  {s:"Механика", t:"Тело массой 4 кг движется со скоростью 2 м/с. Кинетическая энергия равна:", o:["4 Дж","8 Дж","16 Дж","2 Дж"], c:1,
+   expl:"Eк = mv²/2 = 4 · 2² / 2 = 8 Дж."},
+  {s:"Механика", t:"Потенциальная энергия тела в поле тяжести:", o:["mgh","mv²/2","F·t","ma"], c:0,
+   expl:"Eп = mgh, где h — высота над выбранным уровнем."},
+  {s:"Механика", t:"Первый закон Ньютона утверждает, что тело сохраняет состояние покоя или равномерного прямолинейного движения, если:", o:["на него действует постоянная сила","сумма сил равна нулю","его масса мала","оно движется по окружности"], c:1,
+   expl:"Если равнодействующая сил равна нулю, тело движется равномерно и прямолинейно (или покоится)."},
+  {s:"Механика", t:"Работа силы вычисляется по формуле:", o:["A = F·s·cosα","A = F/s","A = mgh²","A = p/t"], c:0,
+   expl:"A = F·s·cosα, где α — угол между силой и перемещением."},
+  {s:"Механика", t:"Сила 20 Н действует вдоль перемещения 5 м. Работа силы равна:", o:["4 Дж","25 Дж","100 Дж","0,25 Дж"], c:2,
+   expl:"A = F·s = 20 · 5 = 100 Дж (cos0° = 1)."},
+  {s:"Механика", t:"Мощность — это:", o:["работа в единицу времени","сила на перемещение","энергия тела","импульс тела"], c:0,
+   expl:"N = A/t — работа, совершаемая за единицу времени."},
+  {s:"Механика", t:"Единица измерения мощности:", o:["Джоуль","Ньютон","Ватт","Паскаль"], c:2,
+   expl:"Мощность измеряется в ваттах: 1 Вт = 1 Дж/с."},
+  {s:"Механика", t:"Центростремительное ускорение при движении по окружности:", o:["v²/R","vR","v/R","v²R"], c:0,
+   expl:"aц = v²/R — направлено к центру окружности."},
+  {s:"Механика", t:"Закон сохранения импульса выполняется для:", o:["замкнутой системы тел","только для одного тела","только при упругом ударе","только в поле тяжести"], c:0,
+   expl:"В замкнутой системе (внешние силы отсутствуют или скомпенсированы) суммарный импульс сохраняется."},
+  {s:"Механика", t:"Тело брошено вертикально вверх. В верхней точке траектории его скорость:", o:["максимальна","равна нулю","равна g","равна начальной"], c:1,
+   expl:"В верхней точке скорость обращается в нуль, затем тело начинает падать."},
+  {s:"Механика", t:"Ускорение — это:", o:["изменение скорости за единицу времени","путь за единицу времени","изменение массы","сила на массу"], c:0,
+   expl:"a = Δv/Δt — быстрота изменения скорости."},
+  {s:"Механика", t:"Тело массой 1 кг под действием силы 5 Н получит ускорение:", o:["0,2 м/с²","5 м/с²","1 м/с²","50 м/с²"], c:1,
+   expl:"По второму закону Ньютона a = F/m = 5/1 = 5 м/с²."},
+  {s:"Механика", t:"Третий закон Ньютона:", o:["действие равно противодействию","F = ma","тело движется равномерно без сил","энергия не исчезает"], c:0,
+   expl:"Силы взаимодействия двух тел равны по модулю и противоположны по направлению."},
+  {s:"Механика", t:"Частота обращения при движении по окружности связана с периодом как:", o:["ν = 1/T","ν = T","ν = 2πT","ν = T²"], c:0,
+   expl:"Частота — число оборотов в секунду: ν = 1/T."},
+  {s:"Механика", t:"Тело падает с высоты 5 м без начальной скорости (g ≈ 10 м/с²). Время падения примерно:", o:["0,5 с","1 с","2 с","5 с"], c:1,
+   expl:"h = gt²/2 → t = √(2h/g) = √(10/10) = 1 с."},
+  {s:"Механика", t:"Вес тела — это:", o:["сила, с которой тело действует на опору или подвес","масса тела","сила тяжести всегда","импульс тела"], c:0,
+   expl:"Вес — сила действия тела на опору/подвес; при покое на горизонтальной опоре P = mg."},
+  {s:"Механика", t:"При равномерном движении по окружности модуль скорости:", o:["постоянен","увеличивается","уменьшается","равен нулю"], c:0,
+   expl:"При равномерном движении по окружности меняется направление скорости, а модуль остаётся постоянным."},
+  {s:"Механика", t:"Формула пути при равноускоренном движении без начальной скорости:", o:["s = at²/2","s = vt","s = at","s = v²/2"], c:0,
+   expl:"При v₀ = 0: s = at²/2."},
+
+  /* ========== ТЕРМОДИНАМИКА (25) ========== */
+  {s:"Термодинамика", t:"Внутренняя энергия идеального газа зависит от:", o:["температуры","объёма","давления и объёма","формы сосуда"], c:0,
+   expl:"Внутренняя энергия идеального газа определяется только температурой (U = (i/2)νRT)."},
+  {s:"Термодинамика", t:"Первый закон термодинамики:", o:["Q = ΔU + A","Q = ΔU − A","Q = A − ΔU","Q = ΔU·A"], c:0,
+   expl:"Теплота идёт на изменение внутренней энергии и работу газа: Q = ΔU + A."},
+  {s:"Термодинамика", t:"Единица измерения количества теплоты:", o:["Джоуль","Ньютон","Ватт","Паскаль"], c:0,
+   expl:"Количество теплоты — форма энергии, измеряется в джоулях (Дж)."},
+  {s:"Термодинамика", t:"Уравнение состояния идеального газа (Менделеева–Клапейрона):", o:["pV = νRT","pV = mRT","pV = RT/ν","pV = νR/T"], c:0,
+   expl:"pV = νRT, где ν — количество вещества, R ≈ 8,31 Дж/(моль·К)."},
+  {s:"Термодинамика", t:"Абсолютная температура измеряется в:", o:["Кельвинах","Цельсиях","Фаренгейтах","Джоулях"], c:0,
+   expl:"Абсолютная температура T измеряется в кельвинах: T = t + 273."},
+  {s:"Термодинамика", t:"При изотермическом процессе остаётся постоянным:", o:["температура","давление","объём","внутренняя энергия и работа"], c:0,
+   expl:"«Изотермический» — при постоянной температуре (T = const)."},
+  {s:"Термодинамика", t:"При изохорном процессе работа газа равна:", o:["нулю","pV","νRT","Q"], c:0,
+   expl:"Изохорный процесс идёт при V = const, поэтому A = pΔV = 0."},
+  {s:"Термодинамика", t:"Адиабатный процесс — это процесс:", o:["без теплообмена с окружающей средой","при постоянной температуре","при постоянном давлении","при постоянном объёме"], c:0,
+   expl:"Адиабатный процесс: Q = 0, теплообмен отсутствует."},
+  {s:"Термодинамика", t:"КПД теплового двигателя:", o:["η = A/Q₁","η = Q₁/A","η = Q₂/Q₁","η = A·Q₁"], c:0,
+   expl:"КПД = полезная работа / полученная теплота: η = A/Q₁."},
+  {s:"Термодинамика", t:"Двигатель получает 100 Дж теплоты и совершает 30 Дж работы. КПД равен:", o:["30 %","70 %","3 %","0,3 %"], c:0,
+   expl:"η = A/Q₁ = 30/100 = 0,3 = 30 %."},
+  {s:"Термодинамика", t:"Второй закон термодинамики запрещает:", o:["полное превращение теплоты в работу без компенсации","нагревание тела","охлаждение тела","расширение газа"], c:0,
+   expl:"Нельзя полностью превратить теплоту в работу без изменения в окружающей среде (нужен холодильник)."},
+  {s:"Термодинамика", t:"Средняя кинетическая энергия молекулы идеального газа пропорциональна:", o:["T","T²","1/T","p"], c:0,
+   expl:"Eк = (3/2)kT — прямо пропорциональна абсолютной температуре."},
+  {s:"Термодинамика", t:"Число степеней свободы одноатомного газа:", o:["3","5","6","1"], c:0,
+   expl:"У одноатомной молекулы 3 поступательные степени свободы (i = 3)."},
+  {s:"Термодинамика", t:"Работа газа при изобарном процессе:", o:["A = pΔV","A = 0","A = Q","A = ΔU"], c:0,
+   expl:"При p = const работа A = pΔV = νRΔT."},
+  {s:"Термодинамика", t:"При адиабатном расширении температура газа:", o:["понижается","повышается","не меняется","равна нулю"], c:0,
+   expl:"Газ совершает работу за счёт внутренней энергии, поэтому температура понижается."},
+  {s:"Термодинамика", t:"Теплоёмкость при постоянном объёме обозначается:", o:["Cᵥ","Cₚ","Cₜ","Cₛ"], c:0,
+   expl:"Cᵥ — молярная теплоёмкость при постоянном объёме; Cₚ — при постоянном давлении."},
+  {s:"Термодинамика", t:"Газ совершает работу 50 Дж, получая 80 Дж теплоты. Изменение внутренней энергии:", o:["30 Дж","130 Дж","−30 Дж","50 Дж"], c:0,
+   expl:"ΔU = Q − A = 80 − 50 = 30 Дж."},
+  {s:"Термодинамика", t:"Уравнение Майера:", o:["Cₚ = Cᵥ + R","Cᵥ = Cₚ + R","Cₚ = Cᵥ − R","Cₚ = R·Cᵥ"], c:0,
+   expl:"Cₚ = Cᵥ + R — связь молярных теплоёмкостей идеального газа."},
+  {s:"Термодинамика", t:"Изотерма в координатах p–V — это:", o:["гипербола","прямая","парабола","окружность"], c:0,
+   expl:"pV = const — уравнение гиперболы."},
+  {s:"Термодинамика", t:"Количество теплоты при нагревании тела:", o:["Q = cmΔT","Q = cm/ΔT","Q = mΔT/c","Q = cΔT/m"], c:0,
+   expl:"Q = cmΔT, где c — удельная теплоёмкость, m — масса, ΔT — изменение температуры."},
+  {s:"Термодинамика", t:"Теплота плавления льда при 0 °C — это количество теплоты для:", o:["превращения 1 кг льда в воду при 0 °C","нагрева 1 кг льда на 1 °C","испарения 1 кг воды","нагрева 1 кг воды на 1 °C"], c:0,
+   expl:"Удельная теплота плавления λ — теплота для превращения 1 кг твёрдого тела в жидкость при температуре плавления."},
+  {s:"Термодинамика", t:"Насыщенный пар — это пар:", o:["находящийся в динамическом равновесии с жидкостью","с максимальной температурой","с минимальным давлением","в вакууме"], c:0,
+   expl:"Насыщенный пар — пар, находящийся в динамическом равновесии со своей жидкостью."},
+  {s:"Термодинамика", t:"При изотермическом расширении идеального газа его внутренняя энергия:", o:["не меняется","увеличивается","уменьшается","равна нулю"], c:0,
+   expl:"U зависит от T; при T = const внутренняя энергия не меняется (ΔU = 0)."},
+  {s:"Термодинамика", t:"Количество вещества измеряется в:", o:["молях","граммах","литрах","кельвинах"], c:0,
+   expl:"Количество вещества ν измеряется в молях (моль)."},
+  {s:"Термодинамика", t:"Универсальная газовая постоянная R ≈:", o:["8,31 Дж/(моль·К)","1,38 Дж/К","6,02·10²³","9,8 м/с²"], c:0,
+   expl:"R ≈ 8,31 Дж/(моль·К)."},
+  /* ========== ПОСТОЯННЫЙ ТОК (25) ========== */
+  {s:"Постоянный ток", t:"Сила тока — это:", o:["заряд, проходящий через сечение за единицу времени","работа тока","напряжение на участке","сопротивление"], c:0,
+   expl:"I = q/t — заряд, проходящий через поперечное сечение проводника за единицу времени."},
+  {s:"Постоянный ток", t:"Закон Ома для участка цепи:", o:["I = U/R","I = UR","I = R/U","I = U²/R"], c:0,
+   expl:"Сила тока прямо пропорциональна напряжению и обратно пропорциональна сопротивлению: I = U/R."},
+  {s:"Постоянный ток", t:"Единица измерения сопротивления:", o:["Ом","Вольт","Ампер","Ватт"], c:0,
+   expl:"Сопротивление измеряется в омах (Ом)."},
+  {s:"Постоянный ток", t:"Напряжение 12 В, сопротивление 4 Ом. Сила тока равна:", o:["3 А","48 А","0,33 А","8 А"], c:0,
+   expl:"I = U/R = 12/4 = 3 А."},
+  {s:"Постоянный ток", t:"Мощность тока:", o:["P = UI","P = U/I","P = I/U","P = U²I"], c:0,
+   expl:"P = UI = I²R = U²/R."},
+  {s:"Постоянный ток", t:"Закон Джоуля–Ленца:", o:["Q = I²Rt","Q = IRt","Q = I²R/t","Q = UIt²"], c:0,
+   expl:"Количество теплоты Q = I²Rt."},
+  {s:"Постоянный ток", t:"При последовательном соединении резисторов:", o:["сила тока одинакова","напряжение одинаково","сопротивление уменьшается","ток делится"], c:0,
+   expl:"Через последовательно соединённые резисторы течёт один и тот же ток."},
+  {s:"Постоянный ток", t:"При параллельном соединении резисторов:", o:["напряжение одинаково","ток одинаков","сопротивление растёт","ток равен нулю"], c:0,
+   expl:"Параллельные ветви подключены к одним узлам — напряжение на них одинаково."},
+  {s:"Постоянный ток", t:"Два резистора 2 Ом и 3 Ом соединены последовательно. Общее сопротивление:", o:["5 Ом","1,2 Ом","6 Ом","0,83 Ом"], c:0,
+   expl:"R = R₁ + R₂ = 2 + 3 = 5 Ом."},
+  {s:"Постоянный ток", t:"Два резистора 6 Ом и 3 Ом соединены параллельно. Общее сопротивление:", o:["2 Ом","9 Ом","18 Ом","4,5 Ом"], c:0,
+   expl:"R = R₁R₂/(R₁+R₂) = 6·3/(6+3) = 2 Ом."},
+  {s:"Постоянный ток", t:"ЭДС источника — это:", o:["работа сторонних сил по перемещению единичного заряда","напряжение на резисторе","сила тока короткого замыкания","мощность источника"], c:0,
+   expl:"ЭДС ε — работа сторонних сил по перемещению единичного положительного заряда."},
+  {s:"Постоянный ток", t:"Закон Ома для полной цепи:", o:["I = ε/(R + r)","I = ε/R","I = ε·R","I = ε/(R − r)"], c:0,
+   expl:"I = ε/(R + r), где r — внутреннее сопротивление источника."},
+  {s:"Постоянный ток", t:"Единица измерения ЭДС:", o:["Вольт","Ампер","Ом","Ватт"], c:0,
+   expl:"ЭДС измеряется в вольтах (В)."},
+  {s:"Постоянный ток", t:"Работа электрического тока:", o:["A = UIt","A = UI","A = I²t","A = U²t"], c:0,
+   expl:"A = UIt = I²Rt = U²t/R."},
+  {s:"Постоянный ток", t:"Ток 2 А проходит через сопротивление 5 Ом. Мощность равна:", o:["20 Вт","10 Вт","2,5 Вт","40 Вт"], c:0,
+   expl:"P = I²R = 2²·5 = 20 Вт."},
+  {s:"Постоянный ток", t:"Удельное сопротивление проводника зависит от:", o:["материала проводника","только длины","только площади","напряжения"], c:0,
+   expl:"ρ — характеристика материала (и температуры), не зависит от размеров проводника."},
+  {s:"Постоянный ток", t:"Сопротивление проводника:", o:["R = ρl/S","R = ρS/l","R = l/(ρS)","R = ρlS"], c:0,
+   expl:"R = ρl/S, где l — длина, S — площадь поперечного сечения."},
+  {s:"Постоянный ток", t:"При увеличении длины проводника в 2 раза его сопротивление:", o:["увеличится в 2 раза","уменьшится в 2 раза","не изменится","увеличится в 4 раза"], c:0,
+   expl:"R = ρl/S: сопротивление прямо пропорционально длине."},
+  {s:"Постоянный ток", t:"Короткое замыкание — это:", o:["соединение полюсов источника проводом с малым сопротивлением","разрыв цепи","увеличение сопротивления","уменьшение ЭДС"], c:0,
+   expl:"При коротком замыкании R внешней цепи мало, ток резко возрастает."},
+  {s:"Постоянный ток", t:"Амперметр включается в цепь:", o:["последовательно","параллельно","через конденсатор","через резистор"], c:0,
+   expl:"Амперметр включают последовательно, его сопротивление мало."},
+  {s:"Постоянный ток", t:"Вольтметр включается в цепь:", o:["параллельно","последовательно","через амперметр","через источник"], c:0,
+   expl:"Вольтметр включают параллельно участку, его сопротивление велико."},
+  {s:"Постоянный ток", t:"Заряд 10 Кл проходит за 2 с. Сила тока равна:", o:["5 А","20 А","0,2 А","2 А"], c:0,
+   expl:"I = q/t = 10/2 = 5 А."},
+  {s:"Постоянный ток", t:"При последовательном соединении двух одинаковых резисторов по 4 Ом общее сопротивление:", o:["8 Ом","2 Ом","4 Ом","16 Ом"], c:0,
+   expl:"R = 4 + 4 = 8 Ом."},
+  {s:"Постоянный ток", t:"Мощность 100 Вт при напряжении 200 В. Сила тока равна:", o:["0,5 А","2 А","50 А","20 А"], c:0,
+   expl:"P = UI → I = P/U = 100/200 = 0,5 А."},
+  {s:"Постоянный ток", t:"Носителями тока в металлах являются:", o:["электроны","ионы","дырки","протоны"], c:0,
+   expl:"В металлах ток создаётся свободными электронами."}
+];
+
+/* ==================== ЛОГИКА ==================== */
+const TOTAL = QUESTIONS.length;
+const DURATION = 80 * 60;
+let timeLeft = DURATION;
+let timerId = null;
+let started = false;
+let finished = false;
+let answers = new Array(TOTAL).fill(null);   // выбранный индекс
+let locked = new Array(TOTAL).fill(false);   // отвечен ли вопрос
+
+const $ = (id) => document.getElementById(id);
+const quizEl = $("quiz");
+const resultEl = $("result");
+const bottomBar = $("bottomBar");
+const submitBtn = $("submitBtn");
+const clockEl = $("clock");
+const timerBox = $("timerBox");
+const answeredEl = $("answered");
+const barEl = $("bar");
+const hintEl = $("hint");
+
+function renderQuestions(){
+  let html = "";
+  let lastSection = "";
+  QUESTIONS.forEach((q, i) => {
+    if(q.s !== lastSection){
+      lastSection = q.s;
+      html += `<div class="section-title">${q.s}</div>`;
+    }
+    html += `<div class="q" id="q${i}">
+      <div class="num">Вопрос ${i+1} из ${TOTAL}</div>
+      <div class="text">${q.t}</div>
+      <div class="opts" id="opts${i}">`;
+    q.o.forEach((opt, j) => {
+      html += `<div class="opt" data-q="${i}" data-o="${j}">
+        <span class="mark">${String.fromCharCode(65+j)}</span>
+        <span>${opt}</span>
+      </div>`;
+    });
+    html += `</div><div class="feedback hidden" id="fb${i}"></div></div>`;
+  });
+  quizEl.innerHTML = html;
+
+  quizEl.querySelectorAll(".opt").forEach(el => {
+    el.addEventListener("click", () => chooseAnswer(+el.dataset.q, +el.dataset.o));
+  });
+}
+
+function chooseAnswer(qi, oi){
+  if(locked[qi] || finished) return;      // нельзя переответить
+  locked[qi] = true;
+  answers[qi] = oi;
+
+  const q = QUESTIONS[qi];
+  const correct = q.c;
+  const opts = quizEl.querySelectorAll(`.opt[data-q="${qi}"]`);
+
+  opts.forEach(el => {
+    el.classList.add("locked");
+    const j = +el.dataset.o;
+    if(j === correct) el.classList.add("correct");
+    if(j === oi && oi !== correct) el.classList.add("wrong");
+    if(j === oi) el.classList.add("sel");
+  });
+
+  const fb = $("fb" + qi);
+  const ok = oi === correct;
+  fb.classList.remove("hidden");
+  fb.classList.add(ok ? "ok" : "bad");
+  fb.innerHTML = (ok ? "✔ Верно!" : "✘ Неверно.") +
+    ` <span class="expl">Правильный ответ: <b>${q.o[correct]}</b>. ${q.expl}</span>`;
+
+  updateProgress();
+}
+
+function updateProgress(){
+  const done = locked.filter(Boolean).length;
+  answeredEl.textContent = `${done} / ${TOTAL}`;
+  barEl.style.width = (done / TOTAL * 100) + "%";
+  submitBtn.disabled = done < TOTAL;
+  hintEl.textContent = done < TOTAL
+    ? `Отвечено ${done} из ${TOTAL}. Ответить нужно на все вопросы.`
+    : "Все вопросы отвечены — можно завершать.";
+}
+
+function startTest(){
+  if(started) return;
+  started = true;
+  $("intro").classList.add("hidden");
+  quizEl.classList.remove("hidden");
+  bottomBar.classList.remove("hidden");
+  renderQuestions();
+  updateProgress();
+  window.scrollTo(0,0);
+  timerId = setInterval(tick, 1000);
+  tick();
+}
+
+function tick(){
+  timeLeft--;
+  if(timeLeft <= 0){
+    timeLeft = 0;
+    updateClock();
+    clearInterval(timerId);
+    finishTest(true);
+    return;
+  }
+  updateClock();
+  if(timeLeft <= 300) timerBox.classList.add("warn");
+}
+
+function updateClock(){
+  const h = Math.floor(timeLeft / 3600);
+  const m = Math.floor((timeLeft % 3600) / 60);
+  const s = timeLeft % 60;
+  clockEl.textContent = `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+}
+
+function finishTest(auto = false){
+  if(finished) return;
+  if(timerId) clearInterval(timerId);
+  const unanswered = locked.filter(x => !x).length;
+
+  if(!auto && unanswered > 0){
+    if(!confirm(`Вы ответили не на все вопросы (${unanswered} без ответа). Завершить тест?`)){
+      timerId = setInterval(tick, 1000);
+      return;
+    }
+  }
+  finished = true;
+
+  let correct = 0;
+  const review = [];
+  QUESTIONS.forEach((q, i) => {
+    const user = answers[i];
+    const ok = user === q.c;
+    if(ok) correct++;
+    review.push({i, q, user, ok});
+  });
+
+  const percent = Math.round(correct / TOTAL * 100);
+  let grade = "2 (неудовлетворительно)";
+  if(percent >= 90) grade = "5 (отлично)";
+  else if(percent >= 75) grade = "4 (хорошо)";
+  else if(percent >= 60) grade = "3 (удовлетворительно)";
+
+  const sections = {};
+  QUESTIONS.forEach((q, i) => {
+    if(!sections[q.s]) sections[q.s] = {total:0, correct:0};
+    sections[q.s].total++;
+    if(answers[i] === q.c) sections[q.s].correct++;
+  });
+  let secHtml = "";
+  for(const s in sections){
+    const v = sections[s];
+    secHtml += `<div class="stat">${s}: <b>${v.correct} / ${v.total}</b></div>`;
+  }
+
+  const wrongItems = review.filter(r => !r.ok).map(r => {
+    const userText = r.user === null ? "нет ответа" : r.q.o[r.user];
+    return `<div class="item">
+      <div><b>Вопрос ${r.i+1}.</b> ${r.q.t}</div>
+      <div>Ваш ответ: <span style="color:var(--bad)">${userText}</span></div>
+      <div>Правильный: <span style="color:var(--ok)">${r.q.o[r.c]}</span></div>
+      <div class="expl" style="color:var(--muted);margin-top:4px">${r.q.expl}</div>
+    </div>`;
+  }).join("");
+
+  resultEl.innerHTML = `
+    <h2>Результат теста</h2>
+    <div class="score">Баллы: ${correct} из ${TOTAL}</div>
+    <div class="grade">${percent} % · Оценка: ${grade}</div>
+    ${secHtml}
+    <div class="stat" style="margin-top:8px">Без ответа: ${unanswered}</div>
+    <div class="review">
+      <div style="font-weight:700;color:var(--text);margin:10px 0 6px">Разбор ошибок:</div>
+      ${wrongItems || '<div class="stat">Ошибок нет — отличная работа!</div>'}
+    </div>
+    <button class="btn btn-ghost" onclick="location.reload()">Пройти заново</button>
+  `;
+  resultEl.classList.remove("hidden");
+  bottomBar.classList.add("hidden");
+  quizEl.classList.add("hidden");
+  window.scrollTo(0,0);
+}
+
+window.addEventListener("beforeunload", (e) => {
+  if(started && !finished){
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+</script>
+</body>
+</html>
